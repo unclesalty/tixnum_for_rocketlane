@@ -4,7 +4,7 @@
 //
 // Security: fetch is only patched on verified RocketLane domains.
 // - Auto-activates on *.rocketlane.com
-// - For custom domains (e.g. portal.fayedigital.com), the isolated-world content script
+// - For custom domains (e.g. subdomain.customdomain.com), the isolated-world content script
 //   sends a 'tixnum-activate' message after verifying the domain against user config.
 
 interface TaskEntry {

@@ -52,7 +52,7 @@ Config flow: Popup writes to `chrome.storage.sync` → Content script reads via 
 
 ### Domain & Permissions Model
 
-RocketLane supports white-labeled domains (e.g. `portal.fayedigital.com`), so the manifest uses `https://*/*` for `host_permissions` and `content_scripts.matches`. **This is intentional** — custom domains cannot be known at install time. Security is enforced at the script level:
+RocketLane supports white-labeled domains (e.g. `subdomain.customdomain.com`), so the manifest uses `https://*/*` for `host_permissions` and `content_scripts.matches`. **This is intentional** — custom domains cannot be known at install time. Security is enforced at the script level:
 
 - **Content script** (`index.ts`): Exits immediately in `init()` if `isDomainMatch(config)` fails. Only `app.rocketlane.com` (default) or the user-configured custom domain activate the extension.
 - **Network interceptor** (`network-interceptor.ts`): Auto-activates only on `*.rocketlane.com`. For custom domains, it waits for a `tixnum-activate` postMessage from the content script (which has already verified the domain).
