@@ -49,31 +49,89 @@ const MOCK_LIST_VIEW_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-// Mock HTML simulating RocketLane kanban view
+// Mock HTML simulating RocketLane kanban view (Ant Design card layout)
 const MOCK_KANBAN_VIEW_HTML = `<!DOCTYPE html>
 <html><head><title>RocketLane Kanban</title></head>
 <body>
   <div id="root">
     <div class="board">
-      <div data-rbd-draggable-id="501" class="kanban-card">
-        <span class="card-title">Card task one</span>
+      <div id="32420501" class="Kanban_taskWrapper__80YQm" draggable="true">
+        <div class="ant-card ant-card-hoverable task-card__Card-bsotBL">
+          <div class="ant-card-body">
+            <div class="task-card__ContentWrapper-bLSDkN">
+              <div class="task-card__Flex-btupkA">
+                <div data-cy="task-card-title" class="task-card__TitleWrapper-kluMUE">
+                  <div title="Card task one" class="task-card__Title-cyHoCv">Card task one</div>
+                  <div class="task-card__SubTitle-dPSBeb">Project Alpha</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div data-rbd-draggable-id="602" class="kanban-card">
-        <span class="card-title">Card task two</span>
+      <div id="32420602" class="Kanban_taskWrapper__80YQm" draggable="true">
+        <div class="ant-card ant-card-hoverable task-card__Card-bsotBL">
+          <div class="ant-card-body">
+            <div class="task-card__ContentWrapper-bLSDkN">
+              <div class="task-card__Flex-btupkA">
+                <div data-cy="task-card-title" class="task-card__TitleWrapper-kluMUE">
+                  <div title="Card task two" class="task-card__Title-cyHoCv">Card task two</div>
+                  <div class="task-card__SubTitle-dPSBeb">Project Beta</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </body>
 </html>`;
 
-// Mock HTML for task detail view
+// Mock HTML for task detail drawer with subtasks
 const MOCK_DETAIL_VIEW_HTML = `<!DOCTYPE html>
 <html><head><title>RocketLane Task Detail</title></head>
 <body>
   <div id="root">
-    <div class="task-detail">
-      <h1 role="heading" class="task-detail-title" data-testid="task-detail-title">Fix critical bug</h1>
-      <div class="task-body">Task description here</div>
+    <div class="ag-root-wrapper"></div>
+    <div class="ant-drawer ant-drawer-open">
+      <div class="ant-drawer-content" role="dialog">
+        <div class="ant-drawer-wrapper-body">
+          <div class="ant-drawer-body">
+            <div class="header-taskname__Wrapper-cclBcc">
+              <header>
+                <div class="task-name-input_wrapper__Eu1mE">
+                  <textarea data-cy="task-drawer.task-name" class="ant-input task-name-input_input__chxQ1">Fix critical bug</textarea>
+                </div>
+              </header>
+            </div>
+            <div class="ant-collapse">
+              <table>
+                <tbody class="ant-table-tbody">
+                  <tr data-row-key="32464152">
+                    <td class="task-name">
+                      <div class="task-name-cell__Container-fPIIiA">
+                        <div data-cy="tasks.section-task.name" title="Enable Country Picklists" class="task-name-cell__TaskName-gWtAnZ">
+                          <div class="project-template-task">Enable Country Picklists</div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr data-row-key="32464293">
+                    <td class="task-name">
+                      <div class="task-name-cell__Container-fPIIiA">
+                        <div data-cy="tasks.section-task.name" title="Industry clean up" class="task-name-cell__TaskName-gWtAnZ">
+                          <div class="project-template-task">Industry clean up</div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </body>
@@ -89,6 +147,8 @@ function mockRoute(html: string) {
   };
 }
 
+const BADGE_TIMEOUT = 10000;
+
 test.describe('Extension loading', () => {
   test('extension loads without errors', async ({ context }) => {
     const page = await context.newPage();
@@ -97,7 +157,8 @@ test.describe('Extension loading', () => {
 
     await page.route('https://app.rocketlane.com/projects/1/tasks**', mockRoute(MOCK_LIST_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/tasks');
-    await page.waitForTimeout(3000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT }).catch(() => {});
+    await page.waitForTimeout(1000);
 
     expect(errors.filter(e => e.includes('TixNum'))).toHaveLength(0);
     await page.close();
@@ -109,7 +170,7 @@ test.describe('List view badge injection', () => {
     const page = await context.newPage();
     await page.route('https://app.rocketlane.com/projects/1/tasks**', mockRoute(MOCK_LIST_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/tasks');
-    await page.waitForTimeout(4000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT });
 
     const badges = await page.locator('.tixnum-badge').all();
     console.log(`Found ${badges.length} badges`);
@@ -119,7 +180,8 @@ test.describe('List view badge injection', () => {
     const firstBadge = page.locator('.tixnum-badge').first();
     const text = await firstBadge.textContent();
     console.log(`First badge text: "${text}"`);
-    expect(text).toMatch(/^\[\d+\]$/);
+    // Default format is %client-%shortid; no client name on mock page → "-XXXX"
+    expect(text).toMatch(/-\d{4}$/);
 
     await page.close();
   });
@@ -128,14 +190,15 @@ test.describe('List view badge injection', () => {
     const page = await context.newPage();
     await page.route('https://app.rocketlane.com/projects/1/tasks**', mockRoute(MOCK_LIST_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/tasks');
-    await page.waitForTimeout(4000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT });
 
     const badgeTexts = await page.locator('.tixnum-badge').allTextContents();
     console.log('All badge texts:', badgeTexts);
 
-    expect(badgeTexts).toContain('[32811099]');
-    expect(badgeTexts).toContain('[32811200]');
-    expect(badgeTexts).toContain('[32811301]');
+    // Default format %client-%shortid with no client name → last 4 digits
+    expect(badgeTexts).toContain('-1099');
+    expect(badgeTexts).toContain('-1200');
+    expect(badgeTexts).toContain('-1301');
 
     await page.close();
   });
@@ -144,7 +207,7 @@ test.describe('List view badge injection', () => {
     const page = await context.newPage();
     await page.route('https://app.rocketlane.com/projects/1/tasks**', mockRoute(MOCK_LIST_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/tasks');
-    await page.waitForTimeout(4000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT });
 
     // Badge should be a sibling immediately before the task name span
     const badgeParent = await page.locator('.tixnum-badge').first().evaluate(el => el.parentElement?.className || '');
@@ -159,7 +222,7 @@ test.describe('List view badge injection', () => {
     const page = await context.newPage();
     await page.route('https://app.rocketlane.com/projects/1/tasks**', mockRoute(MOCK_LIST_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/tasks');
-    await page.waitForTimeout(4000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT });
 
     const countBefore = await page.locator('.tixnum-badge').count();
 
@@ -182,41 +245,47 @@ test.describe('Kanban view badge injection', () => {
     const page = await context.newPage();
     await page.route('https://app.rocketlane.com/projects/1/kanban**', mockRoute(MOCK_KANBAN_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/kanban');
-    await page.waitForTimeout(4000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT });
 
     const badgeTexts = await page.locator('.tixnum-badge').allTextContents();
     console.log('Kanban badge texts:', badgeTexts);
 
-    expect(badgeTexts).toContain('[501]');
-    expect(badgeTexts).toContain('[602]');
+    // Default format %client-%shortid with no client name → last 4 digits
+    expect(badgeTexts).toContain('-0501');
+    expect(badgeTexts).toContain('-0602');
 
     await page.close();
   });
 });
 
-test.describe('Task detail view', () => {
-  test('injects badge on task detail title', async ({ context }) => {
+test.describe('Task detail drawer', () => {
+  test('injects badges on drawer subtask rows', async ({ context }) => {
     const page = await context.newPage();
     await page.route('https://app.rocketlane.com/projects/1/tasks/789**', mockRoute(MOCK_DETAIL_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/tasks/789');
-    await page.waitForTimeout(4000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT });
 
     const badges = await page.locator('.tixnum-badge').all();
-    console.log(`Detail view badges: ${badges.length}`);
+    console.log(`Drawer badges: ${badges.length}`);
     const badgeTexts = await page.locator('.tixnum-badge').allTextContents();
-    console.log('Detail badge texts:', badgeTexts);
+    console.log('Drawer badge texts:', badgeTexts);
 
-    expect(badges.length).toBeGreaterThan(0);
+    // Should have at least the 2 subtask badges
+    expect(badges.length).toBeGreaterThanOrEqual(2);
+    // Subtask IDs: 32464152 → -4152, 32464293 → -4293
+    expect(badgeTexts).toContain('-4152');
+    expect(badgeTexts).toContain('-4293');
 
     await page.close();
   });
+
 });
 
 test.describe('Popup UI', () => {
   test('popup renders with all controls', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/popup/popup.html`);
-    await page.waitForTimeout(1000);
+    await page.waitForSelector('h1', { timeout: 5000 });
 
     await expect(page.locator('h1')).toHaveText('TixNum for RocketLane');
 
@@ -231,6 +300,7 @@ test.describe('Popup UI', () => {
     await expect(page.locator('#showOnListView')).toBeChecked();
     await expect(page.locator('#showOnKanbanView')).toBeChecked();
     await expect(page.locator('#showOnTaskDetail')).toBeChecked();
+    await expect(page.locator('#customDomain')).toBeVisible();
     await expect(page.locator('#debugMode')).not.toBeChecked();
 
     await page.close();
@@ -239,13 +309,13 @@ test.describe('Popup UI', () => {
   test('popup toggle saves state', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/popup/popup.html`);
-    await page.waitForTimeout(1000);
+    await page.waitForSelector('#isActive', { timeout: 5000 });
 
     await page.locator('#isActive').uncheck();
     await page.waitForTimeout(500);
 
     await page.reload();
-    await page.waitForTimeout(1000);
+    await page.waitForSelector('#isActive', { timeout: 5000 });
     await expect(page.locator('#isActive')).not.toBeChecked();
 
     await page.close();
@@ -257,7 +327,7 @@ test.describe('Badge styling', () => {
     const page = await context.newPage();
     await page.route('https://app.rocketlane.com/projects/1/tasks**', mockRoute(MOCK_LIST_VIEW_HTML));
     await page.goto('https://app.rocketlane.com/projects/1/tasks');
-    await page.waitForTimeout(4000);
+    await page.waitForSelector('.tixnum-badge', { timeout: BADGE_TIMEOUT });
 
     const badge = page.locator('.tixnum-badge').first();
     if (await badge.count() > 0) {

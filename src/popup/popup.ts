@@ -10,7 +10,7 @@ const TOGGLE_IDS = [
   'debugMode',
 ] as const;
 
-const TEXT_IDS = ['numberFormat', 'excludedProjects'] as const;
+const TEXT_IDS = ['numberFormat', 'excludedProjects', 'customDomain'] as const;
 
 const debounceTimers = new Map<string, number>();
 
@@ -39,6 +39,7 @@ function populateForm(config: TixNumConfig): void {
   getElement<HTMLInputElement>('numberFormat').value = config.numberFormat;
   getElement<HTMLInputElement>('badgeColor').value = config.badgeColor;
   getElement<HTMLTextAreaElement>('excludedProjects').value = config.excludedProjects;
+  getElement<HTMLInputElement>('customDomain').value = config.customDomain;
 }
 
 function wireToggle(id: typeof TOGGLE_IDS[number]): void {

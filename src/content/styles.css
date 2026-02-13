@@ -1,3 +1,8 @@
+@keyframes tixnum-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .tixnum-badge {
   display: inline-flex;
   align-items: center;
@@ -14,6 +19,7 @@
   cursor: default;
   vertical-align: middle;
   line-height: 1.4;
+  animation: tixnum-fade-in 300ms ease-in;
 }
 
 .tixnum-badge:hover {

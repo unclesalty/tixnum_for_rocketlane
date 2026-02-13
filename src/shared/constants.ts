@@ -3,10 +3,13 @@ export const TIXNUM_HIDDEN_CLASS = 'tixnum-hidden';
 export const TIXNUM_DEBUG_OVERLAY_CLASS = 'tixnum-debug';
 export const LOG_PREFIX = '[TixNum]';
 
-// Observer tuning
-export const SCAN_INTERVAL_MS = 150;
-export const SETTLE_TIMEOUT_MS = 2500;
-export const DEBOUNCE_MS = 50;
+// Scanning — initial delay kept short since content script runs at document_idle
+// (AG Grid is usually rendered by then). Interval is 1s for responsiveness.
+export const SCAN_INTERVAL_MS = 1000;
+export const SCAN_INITIAL_DELAY_MS = 500;
 
 // URL polling
 export const URL_POLL_INTERVAL_MS = 500;
+
+// Cache limits
+export const MAX_CACHE_SIZE = 5000;

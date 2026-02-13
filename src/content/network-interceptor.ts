@@ -1,6 +1,11 @@
 // MAIN world script — patches window.fetch to intercept RocketLane's internal API responses.
 // This file runs in the page's JS context (world: "MAIN"), NOT in the extension's isolated world.
 // Communication with the content script is via window.postMessage only.
+//
+// Security: fetch is only patched on verified RocketLane domains.
+// - Auto-activates on *.rocketlane.com
+// - For custom domains (e.g. portal.fayedigital.com), the isolated-world content script
+//   sends a 'tixnum-activate' message after verifying the domain against user config.
 
 interface TaskEntry {
   taskId: number;
@@ -9,41 +14,73 @@ interface TaskEntry {
 }
 
 const TIXNUM_SOURCE = 'tixnum-network';
+const TIXNUM_ACTIVATE = 'tixnum-activate';
 
 const originalFetch = window.fetch;
+let interceptorActive = false;
 
-window.fetch = async function (...args: Parameters<typeof fetch>): Promise<Response> {
-  const response = await originalFetch.apply(this, args);
+function isRocketlaneDomain(): boolean {
+  const hostname = window.location.hostname;
+  return hostname === 'app.rocketlane.com' || hostname.endsWith('.rocketlane.com');
+}
 
-  try {
-    let url = '';
-    if (typeof args[0] === 'string') {
-      url = args[0];
-    } else if (args[0] instanceof Request) {
-      url = args[0].url;
+function activateInterceptor(): void {
+  if (interceptorActive) return;
+  interceptorActive = true;
+
+  window.fetch = async function (...args: Parameters<typeof fetch>): Promise<Response> {
+    const response = await originalFetch.apply(this, args);
+
+    try {
+      let url = '';
+      if (typeof args[0] === 'string') {
+        url = args[0];
+      } else if (args[0] instanceof Request) {
+        url = args[0].url;
+      }
+
+      if (url && (url.includes('/task') || url.includes('/project'))) {
+        const clone = response.clone();
+        clone.json().then((data: unknown) => {
+          const tasks = extractTasks(data);
+          if (tasks.length > 0) {
+            window.postMessage({
+              source: TIXNUM_SOURCE,
+              type: 'TASK_DATA',
+              tasks,
+            }, window.location.origin);
+          }
+        }).catch(() => {
+          // Not JSON or parsing failed — ignore
+        });
+      }
+    } catch {
+      // Never break the original fetch
     }
 
-    if (url && (url.includes('/task') || url.includes('/project'))) {
-      const clone = response.clone();
-      clone.json().then((data: unknown) => {
-        const tasks = extractTasks(data);
-        if (tasks.length > 0) {
-          window.postMessage({
-            source: TIXNUM_SOURCE,
-            type: 'TASK_DATA',
-            tasks,
-          }, window.location.origin);
-        }
-      }).catch(() => {
-        // Not JSON or parsing failed — ignore
-      });
-    }
-  } catch {
-    // Never break the original fetch
-  }
+    return response;
+  };
+}
 
-  return response;
-};
+// Auto-activate on known RocketLane domains
+if (isRocketlaneDomain()) {
+  activateInterceptor();
+} else {
+  // On non-RocketLane domains, only register the activation listener.
+  // The content script sends this message after verifying the custom domain.
+  // A same-origin page script could also send this — accepted trade-off for
+  // custom domain support. The interceptor only extracts task-shaped data
+  // and posts it to the same page; no data leaves the origin.
+  window.addEventListener('message', (event) => {
+    if (
+      event.origin === window.location.origin &&
+      event.data?.source === TIXNUM_ACTIVATE &&
+      event.data?.hostname === window.location.hostname
+    ) {
+      activateInterceptor();
+    }
+  });
+}
 
 function extractTasks(data: unknown): TaskEntry[] {
   const seen = new Set<number>();

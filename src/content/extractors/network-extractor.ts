@@ -1,4 +1,5 @@
 import { ExtractionResult } from '../../shared/types';
+import { MAX_CACHE_SIZE } from '../../shared/constants';
 
 interface TaskEntry {
   taskId: number;
@@ -11,8 +12,8 @@ const TIXNUM_SOURCE = 'tixnum-network';
 
 // Task name-to-ID map populated from intercepted network responses
 const taskMap = new Map<string, TaskEntry>();
-// Separate list for partial matching with pre-computed normalized names
-const taskList: TaskEntry[] = [];
+// Deduplicated map for partial matching with pre-computed normalized names
+const taskById = new Map<number, TaskEntry>();
 
 let initialized = false;
 
@@ -21,15 +22,20 @@ export function initNetworkExtractor(): void {
   initialized = true;
 
   window.addEventListener('message', (event: MessageEvent) => {
+    // Only accept messages from our own origin (same-page MAIN world script)
+    if (event.origin !== window.location.origin) return;
     if (event.data?.source !== TIXNUM_SOURCE) return;
     if (event.data.type === 'TASK_DATA' && Array.isArray(event.data.tasks)) {
       for (const task of event.data.tasks as { taskId: number; taskName: string; projectId?: number }[]) {
         if (task.taskName && task.taskId) {
+          if (taskById.size >= MAX_CACHE_SIZE) {
+            clearNetworkCache();
+          }
           const normalizedName = normalizeText(task.taskName);
           const entry: TaskEntry = { ...task, normalizedName };
           taskMap.set(task.taskName.trim(), entry);
           taskMap.set(normalizedName, entry);
-          taskList.push(entry);
+          taskById.set(task.taskId, entry);
         }
       }
     }
@@ -53,10 +59,13 @@ export function extractFromNetwork(element: Element): ExtractionResult | null {
     return { taskId: normMatch.taskId, source: 'network', confidence: 'medium' };
   }
 
-  // Partial match — pre-computed normalized names avoid repeated normalizeText calls
-  for (const task of taskList) {
-    if (normalized.startsWith(task.normalizedName) || task.normalizedName.startsWith(normalized)) {
-      return { taskId: task.taskId, source: 'network', confidence: 'low' };
+  // Partial match — require minimum length to avoid false positives
+  if (normalized.length >= 8) {
+    for (const task of taskById.values()) {
+      if (task.normalizedName.length >= 8 &&
+          (normalized.startsWith(task.normalizedName) || task.normalizedName.startsWith(normalized))) {
+        return { taskId: task.taskId, source: 'network', confidence: 'low' };
+      }
     }
   }
 
@@ -65,7 +74,7 @@ export function extractFromNetwork(element: Element): ExtractionResult | null {
 
 export function clearNetworkCache(): void {
   taskMap.clear();
-  taskList.length = 0;
+  taskById.clear();
 }
 
 export function getNetworkCacheSize(): number {

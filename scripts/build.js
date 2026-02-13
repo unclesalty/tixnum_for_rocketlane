@@ -82,10 +82,28 @@ async function build() {
     entryPoints.push('src/content/network-interceptor.ts');
   }
 
-  const buildOptions = {
-    entryPoints,
+  // Content scripts use IIFE for reliable injection without "type: module"
+  const contentEntries = entryPoints.filter(e => e.includes('content/'));
+  const popupEntries = entryPoints.filter(e => !e.includes('content/'));
+
+  const contentBuildOptions = {
+    entryPoints: contentEntries,
     bundle: true,
     outdir: distDir,
+    outbase: 'src',
+    format: 'iife',
+    target: 'chrome120',
+    minify: !isDev,
+    sourcemap: isDev,
+    logLevel: 'info',
+  };
+
+  // Popup uses ESM (loaded with type="module")
+  const popupBuildOptions = {
+    entryPoints: popupEntries,
+    bundle: true,
+    outdir: distDir,
+    outbase: 'src',
     format: 'esm',
     target: 'chrome120',
     minify: !isDev,
@@ -93,13 +111,18 @@ async function build() {
     logLevel: 'info',
   };
 
+
   if (isWatch) {
-    const ctx = await esbuild.context(buildOptions);
+    const ctx = await esbuild.context(contentBuildOptions);
+    const ctx2 = await esbuild.context(popupBuildOptions);
     copyStaticFiles();
     console.log('Watching for changes...');
-    await ctx.watch();
+    await Promise.all([ctx.watch(), ctx2.watch()]);
   } else {
-    await esbuild.build(buildOptions);
+    await Promise.all([
+      esbuild.build(contentBuildOptions),
+      esbuild.build(popupBuildOptions),
+    ]);
     copyStaticFiles();
     console.log(`Build complete (${isDev ? 'dev' : 'prod'})`);
   }

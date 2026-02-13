@@ -22,8 +22,8 @@
 
     <section class="tixnum-popup-section">
       <label class="tixnum-popup-label" for="numberFormat">Number Format</label>
-      <input type="text" id="numberFormat" value="[%id]" placeholder="[%id]" class="tixnum-popup-input">
-      <small class="tixnum-popup-hint">Use %id for the task number</small>
+      <input type="text" id="numberFormat" value="%client-%shortid" placeholder="%client-%shortid" class="tixnum-popup-input">
+      <small class="tixnum-popup-hint">Tokens: %client (first word of client), %shortid (last 4 digits), %id (full ID)</small>
     </section>
 
     <section class="tixnum-popup-section">
@@ -57,6 +57,12 @@
     <section class="tixnum-popup-section">
       <label class="tixnum-popup-label" for="excludedProjects">Excluded Projects</label>
       <textarea id="excludedProjects" class="tixnum-popup-textarea" placeholder="Comma-separated project IDs" rows="2"></textarea>
+    </section>
+
+    <section class="tixnum-popup-section">
+      <label class="tixnum-popup-label" for="customDomain">Custom Domain</label>
+      <input type="text" id="customDomain" value="" placeholder="app.rocketlane.com" class="tixnum-popup-input">
+      <small class="tixnum-popup-hint">Leave blank for default (app.rocketlane.com)</small>
     </section>
 
     <section class="tixnum-popup-section">

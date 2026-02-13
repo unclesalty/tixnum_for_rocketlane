@@ -1,8 +1,12 @@
 import { ExtractionResult } from '../../shared/types';
 
 // RocketLane uses AG Grid — task IDs live in the `row-id` attribute on row elements.
-const TASK_ID_ATTRS = ['row-id', 'data-task-id', 'data-id'];
+// Attributes where any embedded digits are likely a task ID
+const TASK_ID_ATTRS = ['row-id', 'data-row-key', 'data-task-id', 'data-id'];
+// Attributes that require exact numeric match or task-related pattern
 const TASK_ID_PATTERN_ATTRS = ['data-testid', 'data-rbd-draggable-id'];
+// Generic `id` — only accept purely numeric values (e.g. Kanban card ids)
+const GENERIC_ID_ATTRS = ['id'];
 const EMBEDDED_DIGIT_PATTERN = /(\d+)/;
 const EXACT_DIGIT_PATTERN = /^(\d+)$/;
 const TASK_ATTR_PATTERN = /task[_-]?\w*?[_-]?(\d+)/i;
@@ -36,6 +40,17 @@ export function extractFromDOM(element: Element): ExtractionResult | null {
       const taskMatch = value.match(TASK_ATTR_PATTERN);
       if (taskMatch) {
         return { taskId: parseInt(taskMatch[1], 10), source: 'data-attr', confidence: 'high' };
+      }
+    }
+  }
+
+  // Priority 1c: Generic `id` attribute — exact numeric match only
+  for (const attr of GENERIC_ID_ATTRS) {
+    const value = element.getAttribute(attr);
+    if (value) {
+      const exactMatch = value.match(EXACT_DIGIT_PATTERN);
+      if (exactMatch) {
+        return { taskId: parseInt(exactMatch[1], 10), source: 'data-attr', confidence: 'high' };
       }
     }
   }

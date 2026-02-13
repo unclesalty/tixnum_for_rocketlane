@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import {
   initNetworkExtractor,
   extractFromNetwork,
@@ -7,16 +7,21 @@ import {
 } from '../../src/content/extractors/network-extractor';
 
 describe('Network Extractor', () => {
-  beforeEach(() => {
-    clearNetworkCache();
+  beforeAll(() => {
     initNetworkExtractor();
   });
 
+  beforeEach(() => {
+    clearNetworkCache();
+  });
+
   function postTaskData(tasks: Array<{ taskId: number; taskName: string }>) {
-    window.postMessage(
-      { source: 'tixnum-network', type: 'TASK_DATA', tasks },
-      '*'
-    );
+    // Dispatch a MessageEvent with correct origin (jsdom's postMessage doesn't set origin reliably)
+    const event = new MessageEvent('message', {
+      data: { source: 'tixnum-network', type: 'TASK_DATA', tasks },
+      origin: window.location.origin,
+    });
+    window.dispatchEvent(event);
   }
 
   it('looks up taskId by exact task name after receiving data', async () => {

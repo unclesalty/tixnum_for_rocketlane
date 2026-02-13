@@ -23,7 +23,7 @@ describe('Config', () => {
 
       const config = await loadConfig();
       expect(config.badgeColor).toBe('#ff0000');
-      expect(config.numberFormat).toBe('[%id]'); // default preserved
+      expect(config.numberFormat).toBe('%client-%shortid'); // default preserved
       expect(config.isActive).toBe(true); // default preserved
     });
   });
@@ -34,7 +34,7 @@ describe('Config', () => {
 
       const config = await loadConfig();
       expect(config.badgeColor).toBe('#00ff00');
-      expect(config.numberFormat).toBe('[%id]');
+      expect(config.numberFormat).toBe('%client-%shortid');
     });
 
     it('overwrites existing values', async () => {

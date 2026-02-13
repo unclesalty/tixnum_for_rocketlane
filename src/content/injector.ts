@@ -1,9 +1,14 @@
 import { TixNumConfig } from '../shared/types';
 import { TIXNUM_BADGE_CLASS, TIXNUM_HIDDEN_CLASS } from '../shared/constants';
-import { SELECTORS, findElement } from './selectors';
+import { SELECTORS, SelectorConfig, findElement } from './selectors';
 
-export function formatTicketNumber(taskId: number, format: string): string {
-  return format.replace('%id', String(taskId));
+export function formatTicketNumber(taskId: number, format: string, clientName?: string): string {
+  const tokens: Record<string, string> = {
+    '%shortid': String(taskId).padStart(4, '0').slice(-4),
+    '%client': clientName || '',
+    '%id': String(taskId),
+  };
+  return format.replace(/%(?:shortid|client|id)/g, (match) => tokens[match]);
 }
 
 function applyBadgeStyles(badge: HTMLElement, config: TixNumConfig): void {
@@ -15,32 +20,29 @@ function applyBadgeStyles(badge: HTMLElement, config: TixNumConfig): void {
 export function injectBadge(
   taskElement: Element,
   taskId: number,
-  config: TixNumConfig
+  config: TixNumConfig,
+  nameSelector?: SelectorConfig,
+  clientName?: string
 ): void {
   const existing = taskElement.querySelector(`.${TIXNUM_BADGE_CLASS}`) as HTMLElement | null;
 
   if (existing) {
-    existing.textContent = formatTicketNumber(taskId, config.numberFormat);
+    existing.textContent = formatTicketNumber(taskId, config.numberFormat, clientName);
     applyBadgeStyles(existing, config);
     return;
   }
 
-  // Find the task name element within the row to inject badge next to the name
-  const nameEl = findElement(taskElement, SELECTORS.taskName);
+  // Find the task name element within the row — only inject if found
+  const nameEl = findElement(taskElement, nameSelector || SELECTORS.taskName);
+  if (!nameEl || !nameEl.parentElement) return;
 
   const badge = document.createElement('span');
   badge.className = TIXNUM_BADGE_CLASS;
-  badge.textContent = formatTicketNumber(taskId, config.numberFormat);
+  badge.textContent = formatTicketNumber(taskId, config.numberFormat, clientName);
   badge.title = `Task ID: ${taskId}`;
   applyBadgeStyles(badge, config);
 
-  if (nameEl && nameEl.parentElement) {
-    // Insert before the task name so it reads: [123] Task Name
-    nameEl.parentElement.insertBefore(badge, nameEl);
-  } else {
-    // Fallback: prepend inside the element
-    taskElement.prepend(badge);
-  }
+  nameEl.parentElement.insertBefore(badge, nameEl);
 }
 
 export function removeBadges(): void {
