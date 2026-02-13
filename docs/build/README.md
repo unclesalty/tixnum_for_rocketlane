@@ -10,7 +10,7 @@ TixNum for RocketLane is a Chrome Extension that injects visible task ticket num
 
 ### Zero-Config, Zero-API Design
 
-**This extension works immediately after installation with no setup required.** There are no API keys to configure, no credentials to enter, no accounts to create.
+**This extension works immediately after installation with no setup required.** There are no credentials to configure, no accounts to create.
 
 Task IDs are derived entirely from data that RocketLane already loads into the browser:
 - DOM attributes on task elements
@@ -40,7 +40,7 @@ Task IDs are derived entirely from data that RocketLane already loads into the b
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| **API Calls** | **None** | Zero-config UX; no API keys required; observe don't request |
+| **External Calls** | **None** | Zero-config UX; no credentials required; observe don't request |
 | Manifest | V3 | Required for Chrome Web Store; modern security model |
 | Language | TypeScript | Type safety; matches reference extension |
 | ID Extraction | 3-tier pipeline (DOM → Network → URL) | Client-side only; no external requests |
@@ -62,15 +62,15 @@ Task IDs are derived entirely from data that RocketLane already loads into the b
  │  See: 03-rocketlane-analysis.md §4               │
  └───────────────────────┬─────────────────────────┘
                          │
-            ┌────────────┼────────────┐
-            ▼            ▼            ▼
-    ┌──────────┐  ┌──────────┐  ┌──────────┐
-    │ Content  │  │ Service  │  │  Popup   │
-    │ Script   │  │ Worker   │  │  UI      │
-    │ Impl.    │  │ Impl.    │  │ Impl.    │
-    └────┬─────┘  └────┬─────┘  └────┬─────┘
-         │             │             │
-         └─────────────┼─────────────┘
+            ┌─────────────────────────┐
+            ▼                         ▼
+    ┌──────────────┐          ┌──────────┐
+    │ Content      │          │  Popup   │
+    │ Script       │          │  UI      │
+    │ Impl.        │          │ Impl.    │
+    └──────┬───────┘          └────┬─────┘
+           │                       │
+           └───────────┬───────────┘
                        ▼
                ┌──────────────┐
                │ Integration  │
@@ -93,7 +93,7 @@ Task IDs are derived entirely from data that RocketLane already loads into the b
 | Storage | chrome.storage.sync |
 | Testing | Jest/Vitest (unit) + Playwright (E2E) |
 | Styling | Plain CSS (namespaced) |
-| API Target | RocketLane REST API v1.0 |
+| Target App | RocketLane (app.rocketlane.com) |
 
 ## Status
 

@@ -9,7 +9,7 @@
 
 ## Design Principle: Zero-Config, Zero-API
 
-**This extension works immediately after installation with no setup required.** There are no API keys to configure. All task ID extraction happens client-side by observing data that RocketLane already loads into the browser.
+**This extension works immediately after installation with no setup required.** There are no credentials to configure. All task ID extraction happens client-side by observing data that RocketLane already loads into the browser.
 
 ---
 
@@ -31,7 +31,7 @@ Build a Chrome Extension — **TixNum for RocketLane** — that:
 3. Injects a formatted, styled ticket number badge onto each visible task
 4. Provides user-configurable display options (format, color, toggle, exclusions)
 5. Handles RocketLane's SPA navigation and dynamic DOM updates gracefully
-6. **Works immediately after installation** — no API keys, no credentials, no setup
+6. **Works immediately after installation** — no credentials, no setup
 
 ## 3. Reference: Trello Card Numbers Plus
 
@@ -77,7 +77,7 @@ RocketLane provides multiple task-viewing contexts where ticket numbers must be 
 
 ### 4.3 RocketLane Task Data Model
 
-RocketLane exposes a REST API at `https://api.rocketlane.com/api/1.0/`. While **we do not call this API** (to avoid requiring user API keys), understanding the data model informs our extraction strategy:
+RocketLane exposes a REST endpoint for integrations. While **we do not call any external endpoints** (to avoid requiring user credentials), understanding the data model informs our extraction strategy:
 
 **Task Data Model** (derived from API documentation):
 - `taskId` — Numeric identifier (e.g., `201`) — **this is what we display**
@@ -92,11 +92,11 @@ When RocketLane renders tasks, it fetches this data from its backend. We interce
 
 | Concern | Why API-Free Is Better |
 |---|---|
-| **User friction** | API keys require users to find, generate, and paste credentials. Most users will abandon at this step. |
+| **User friction** | Credentials require users to find, generate, and paste tokens. Most users will abandon at this step. |
 | **Zero-config** | "Install and it works" is infinitely better UX than "install, configure, troubleshoot." |
-| **Security** | No credentials stored = no credentials leaked. Users don't need to trust us with their API keys. |
-| **Performance** | Observed data is instant; API calls add 100-500ms latency per request. |
-| **Reliability** | No dependence on API rate limits, endpoint changes, or authentication flows. |
+| **Security** | No credentials stored = no credentials leaked. Users don't need to trust us with their tokens. |
+| **Performance** | Observed data is instant; external calls add 100-500ms latency per request. |
+| **Reliability** | No dependence on external rate limits, endpoint changes, or authentication flows. |
 
 ## 5. High-Level Architecture
 
@@ -133,14 +133,12 @@ When RocketLane renders tasks, it fetches this data from its backend. We interce
 │         │           │  └─────────────────────────┘  │ │
 │         │           │                               │ │
 │         │           └──────────────────────────────┘ │
-│  ┌──────▼──────────────────────────────────────────┐ │
-│  │              Service Worker (Minimal)            │ │
-│  │                                                  │ │
-│  │  ┌─────────────────────────────────────────────┐ │ │
-│  │  │ Config Sync (chrome.storage.sync)           │ │ │
-│  │  │ No API calls • No external network requests │ │ │
-│  │  └─────────────────────────────────────────────┘ │ │
-│  └──────────────────────────────────────────────────┘ │
+│         │                                            │
+│  ┌──────▼────────────────────────────────────────┐   │
+│  │       chrome.storage.sync                      │   │
+│  │       (Config shared between popup &            │   │
+│  │        content script — no service worker)      │   │
+│  └────────────────────────────────────────────────┘   │
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -148,7 +146,7 @@ When RocketLane renders tasks, it fetches this data from its backend. We interce
 
 ## 6. Core Design Principles
 
-1. **Zero-Config, Zero-API** — The extension works immediately after installation. No API keys, no credentials, no setup. All data is extracted from what RocketLane already loads.
+1. **Zero-Config, Zero-API** — The extension works immediately after installation. No credentials, no setup. All data is extracted from what RocketLane already loads.
 
 2. **DOM-First** — Always attempt to derive the task ID from what is already present in the page (DOM attributes, URLs, intercepted network data). No external API calls.
 
@@ -172,7 +170,7 @@ When RocketLane renders tasks, it fetches this data from its backend. We interce
 - **Zero-config installation** — works immediately with no setup
 
 ### Out of Scope (v1.0)
-- API key configuration (deliberately excluded — not needed)
+- Credential configuration (deliberately excluded — not needed)
 - Task creation or modification
 - Integration with external systems (Jira, Slack, etc.)
 - Task search/filter by ticket number
@@ -185,7 +183,7 @@ When RocketLane renders tasks, it fetches this data from its backend. We interce
 |---|---|---|
 | Extension Manifest | Manifest V3 | Required for Chrome Web Store submission; modern security model |
 | Content Script | TypeScript | Type safety; same as reference extension |
-| Service Worker | TypeScript | Background processing, API proxy |
+| Service Worker | TypeScript | Not used (zero-API architecture) |
 | Popup UI | HTML/CSS/TypeScript | Lightweight; no framework needed for simple config form |
 | Build System | esbuild | Compile TypeScript to JS; simple, fast, no runtime deps |
 | CSS | Plain CSS with BEM-like namespacing | Minimal footprint; avoid style conflicts |
@@ -198,9 +196,7 @@ When RocketLane renders tasks, it fetches this data from its backend. We interce
 |---|---|---|---|
 | RocketLane DOM changes break selectors | High | High | Multi-layer selector strategy; version-pinned selector configs; user-reportable breakage |
 | RocketLane blocks extension injection (CSP) | High | Low | Test CSP headers; use `world: "MAIN"` if needed |
-| API rate limiting | Medium | Medium | Aggressive caching; batch requests; DOM-first strategy |
 | React virtual DOM causes excessive MutationObserver fires | Medium | High | Debounced settle-rescan pattern (proven in Trello extension) |
-| User API key exposure | Medium | Low | Store in `chrome.storage.sync` (encrypted at rest by Chrome); never log |
 
 ---
 

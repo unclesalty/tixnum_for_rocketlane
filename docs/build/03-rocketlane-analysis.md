@@ -24,8 +24,8 @@ This document analyzes RocketLane's frontend application to determine viable str
 |---|---|---|
 | App URL | `https://app.rocketlane.com` | Public knowledge |
 | Frontend Framework | React | Developer docs (widget system uses React components) |
-| API Base URL | `https://api.rocketlane.com/api/1.0/` | [Developer docs](https://developer.rocketlane.com/docs/overview) |
-| API Auth | Header-based (`api-key: <key>`) | [Developer docs](https://developer.rocketlane.com/docs/overview) |
+| Developer Docs | [developer.rocketlane.com](https://developer.rocketlane.com/docs/overview) | Public documentation |
+| Auth Method | Header-based token authentication | [Developer docs](https://developer.rocketlane.com/docs/overview) |
 | Task ID type | Numeric integer (e.g., `201`) | [API examples](https://developer.rocketlane.com/docs/examples) |
 | Project ID type | Numeric integer (e.g., `201`) | [API examples](https://developer.rocketlane.com/docs/examples) |
 | Task data model | `taskId`, `taskName`, `status`, `assignee`, `priority`, dates | API reference |
@@ -305,8 +305,7 @@ RocketLane presents several challenges the Trello extension didn't face:
 | **Unknown DOM structure** | No public documentation on DOM patterns | Requires live Discovery Phase |
 | **React SPA** | Virtual DOM reconciliation causes frequent DOM mutations | Observer must be more sophisticated |
 | **Multiple view types** | List, Kanban, Gantt, Detail all have different structures | Need multiple selector sets |
-| **No guaranteed data attributes** | May not have `data-testid` or `data-task-id` | May need to fall back to network/API |
-| **API key required** | Fallback strategy needs user configuration | Increases setup friction |
+| **No guaranteed data attributes** | May not have `data-testid` or `data-task-id` | May need to fall back to network interception or URL parsing |
 | **Enterprise application** | May have CSP headers blocking script injection | Requires testing; may need `MAIN` world |
 
 ### 6.3 Adaptation Strategy
@@ -315,12 +314,12 @@ Given these differences, our adaptation from the Trello model:
 
 | Trello Pattern | RocketLane Adaptation |
 |---|---|
-| Read existing DOM attribute | **Multi-strategy extraction pipeline** (DOM → Network → URL → API) |
+| Read existing DOM attribute | **Multi-strategy extraction pipeline** (DOM → Network → URL) |
 | Single `data-testid` selector | **Tiered selector strategy** with fallbacks |
 | Board-level exclusion | **Project-level exclusion** |
 | Card short ID format | **Configurable prefix format** (`#%id`, `RL-%id`, `PROJ-%id`) |
 | Simple MutationObserver | **Enhanced observer with React-aware filtering** |
-| No API calls needed | **Optional API enrichment** with auth configuration |
+| No API calls needed | **No API calls needed** — all data extracted from what RocketLane already loads |
 
 ## 7. Network Interception Deep Dive
 

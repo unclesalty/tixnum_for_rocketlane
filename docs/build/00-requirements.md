@@ -13,7 +13,7 @@ This document defines the functional, non-functional, and technical requirements
 
 ### Key Design Principle: Zero-Config Operation
 
-**The extension SHALL NOT require any API keys, authentication tokens, or user credentials.** All task ID extraction happens client-side by observing data that RocketLane already loads into the browser. This is a non-negotiable architectural constraint that maximizes user experience and minimizes friction.
+**The extension SHALL NOT require any authentication tokens or user credentials.** All task ID extraction happens client-side by observing data that RocketLane already loads into the browser. This is a non-negotiable architectural constraint that maximizes user experience and minimizes friction.
 
 ### Priority Definitions
 
@@ -102,7 +102,7 @@ This document defines the functional, non-functional, and technical requirements
 | REQ-NFR-010 | P0 | If all extraction strategies fail for a given task element, the extension SHALL **fail silently** — no badge is shown, no error is surfaced to the user (unless debug mode is on). | Tasks without resolvable IDs simply have no badge. No console errors, no UI disruption. |
 | REQ-NFR-011 | P0 | The extension SHALL NOT interfere with RocketLane's native functionality. No event handlers, click targets, or form inputs SHALL be blocked or modified. | All RocketLane features (task creation, editing, navigation, drag-and-drop) function identically with the extension enabled vs disabled. |
 | REQ-NFR-012 | P1 | The extension SHALL gracefully handle **RocketLane DOM changes** (e.g., after a RocketLane deploy). If selectors fail, badges simply don't appear — no errors, no broken UI. | After simulating a selector miss (changing selector config to an invalid value), the extension produces zero errors and RocketLane remains fully functional. |
-| REQ-NFR-013 | P1 | The extension SHALL be resilient to **service worker termination** (a normal MV3 lifecycle event). State required for operation SHALL be recoverable from `chrome.storage` or re-derivable. | Kill the service worker via `chrome://serviceworker-internals`; on next message, it restarts and resumes normal operation. |
+| REQ-NFR-013 | P1 | ~~Removed — no service worker in use.~~ | N/A |
 
 ### 3.3 Security & Privacy
 
@@ -112,7 +112,7 @@ This document defines the functional, non-functional, and technical requirements
 | REQ-NFR-021 | P0 | The extension SHALL make **zero outbound network requests**. All data is derived from observing what RocketLane already loads. | Network tab filtered to the extension's origin shows zero requests. |
 | REQ-NFR-022 | P0 | The extension SHALL request only the **minimum permissions** required for operation. No permission SHALL be requested that is not directly justified. | Each permission in `manifest.json` has a documented justification. No `<all_urls>` or broad host permissions. |
 | REQ-NFR-023 | P1 | If MAIN world script injection is required for network interception, it SHALL be isolated to a **single-purpose interceptor** with no access to the extension's configuration. | MAIN world script contains only fetch/XHR patching logic. It communicates with the ISOLATED world script via `window.postMessage` only. |
-| REQ-NFR-024 | P0 | The extension SHALL NOT require, request, or store any **API keys, authentication tokens, or user credentials**. | No input fields for credentials exist in the popup. No credential storage in `chrome.storage`. |
+| REQ-NFR-024 | P0 | The extension SHALL NOT require, request, or store any **authentication tokens or user credentials**. | No input fields for credentials exist in the popup. No credential storage in `chrome.storage`. |
 
 ### 3.4 Usability
 
@@ -141,7 +141,7 @@ This document defines the functional, non-functional, and technical requirements
 | REQ-TR-010 | P0 | The extension SHALL be implemented in **TypeScript** and compiled to JavaScript for distribution. | All source files in `src/` are `.ts`. `dist/` contains compiled `.js`. | [04-changelog DCL-005](./04-change-log.md) |
 | REQ-TR-011 | P0 | The extension SHALL use **esbuild** (or equivalent simple bundler) to compile TypeScript. | `npm run build` produces a loadable extension in `dist/`. No runtime dependencies. | [02-design §10](./02-technical-design.md) |
 | REQ-TR-012 | P0 | DOM observation SHALL use the **MutationObserver API** with a settle-rescan pattern. | A `MutationObserver` is instantiated observing `document.body` with `childList: true, subtree: true`. Rescan cycles self-terminate after a configurable settle timeout. | [04-changelog DCL-004](./04-change-log.md) |
-| REQ-TR-013 | P0 | The content script, service worker, and popup SHALL communicate via **Chrome message passing** (`chrome.runtime.sendMessage` / `chrome.runtime.onMessage`). | No direct function calls between execution contexts. All cross-context communication uses the Chrome messaging API. | [02-design §5](./02-technical-design.md) |
+| REQ-TR-013 | P0 | The popup and content script SHALL communicate via **`chrome.storage.sync`** and **`chrome.storage.onChanged`**. No service worker or message passing is used. | Popup writes config to storage; content script reacts via `onChanged` listener. | [02-design §5](./02-technical-design.md) |
 | REQ-TR-014 | P1 | The extension SHALL implement an **in-memory cache** (L1) to store extracted task IDs for the duration of the page session. | Cache hit for a previously resolved task ID avoids any re-extraction. Cache is cleared on page navigation. | [02-design §7](./02-technical-design.md) |
 
 ### 4.3 DOM Selectors
@@ -197,7 +197,7 @@ The following are explicitly **not** requirements for v1.0. They are documented 
 
 | Item | Rationale for Exclusion |
 |---|---|
-| **API key configuration or REST API fallback** | Adds user friction; extraction should work without any credentials. Moved to "possible future enhancement" if primary strategies prove insufficient. |
+| **Credential configuration or REST fallback** | Adds user friction; extraction should work without any credentials. Moved to "possible future enhancement" if primary strategies prove insufficient. |
 | Task creation or modification via the extension | Extension is read-only; no write operations on RocketLane data. |
 | Integration with external systems (Jira, Slack, GitHub) | Complexity; separate extension or integration concern. |
 | Task search or filter by ticket number | Requires DOM manipulation of RocketLane's search/filter UI; high fragility. |

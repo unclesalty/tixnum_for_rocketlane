@@ -56,10 +56,10 @@ Each entry records a design decision, its rationale, alternatives considered, an
 - RocketLane's DOM structure is unknown and may not contain task IDs at all
 - No single extraction method is guaranteed to work
 - Layered approach provides resilience against RocketLane updates
-- **API calls add user friction** (API key provisioning) and should be avoided
+- **External calls add user friction** (credential provisioning) and should be avoided
 
 **Alternatives Considered:**
-- API-only approach — **rejected**: requires API key; adds 100-500ms latency; depends on rate limits; creates user friction
+- Direct-call approach — **rejected**: requires credentials; adds 100-500ms latency; depends on rate limits; creates user friction
 - DOM-only approach — fastest but may not work if IDs aren't in the DOM
 - Network-only approach — works well but requires MAIN world injection (security concerns)
 - Four-tier with API fallback — **rejected in v0.2**: API friction outweighs benefit
@@ -71,7 +71,7 @@ Each entry records a design decision, its rationale, alternatives considered, an
 | DOM attributes | ~0ms | Unknown | None | Medium (selector changes) |
 | Network intercept | ~0ms | High (if data exists) | None | Low (API shape stable) |
 | URL parsing | ~0ms | Medium (detail view only) | None | Low (URL patterns stable) |
-| ~~REST API~~ | ~~100-500ms~~ | ~~High~~ | ~~API key config~~ | ~~Low~~ |
+| ~~REST calls~~ | ~~100-500ms~~ | ~~High~~ | ~~Credential config~~ | ~~Low~~ |
 
 **v0.2 Update:** REST API strategy removed from scope. The data we need is already in the browser — RocketLane fetches it to render the UI. Making redundant API calls adds friction without benefit.
 
@@ -131,15 +131,16 @@ Each entry records a design decision, its rationale, alternatives considered, an
 
 ---
 
-### DCL-007: No Service Worker for Simple Config; Service Worker for API Proxy
+### DCL-007: Service Worker Eliminated
 
-**Decision:** The service worker's primary roles are API proxying and cache management. It does not manage UI state.
+**Decision:** The service worker has been removed entirely. The extension uses only two contexts: content script and popup.
 
 **Rationale:**
-- Separation of concerns: content script handles DOM, service worker handles network
-- Service worker lifecycle is event-driven; state should not be relied upon
-- API keys should be sent from the service worker (not content script) to avoid exposure in page context
-- Cache management benefits from service worker's cross-tab persistence
+- Zero-API architecture means no background network requests to proxy
+- Config is read/written directly via `chrome.storage.sync`
+- Content script listens to `chrome.storage.onChanged` for live config updates
+- No cross-tab coordination needed
+- Removing the service worker simplifies the architecture and reduces the manifest permissions
 
 ---
 
@@ -211,13 +212,13 @@ Each entry records a design decision, its rationale, alternatives considered, an
 
 ### DCL-013: Zero-Config, Zero-API Architecture
 
-**Decision:** The extension SHALL NOT require any API keys, authentication tokens, or user credentials. All extraction happens client-side by observing data RocketLane already loads.
+**Decision:** The extension SHALL NOT require any authentication tokens or user credentials. All extraction happens client-side by observing data RocketLane already loads.
 
 **Rationale:**
 - **User Experience:** "Install and it works" is infinitely better than "install, find API settings, generate key, paste key, save"
 - **Trust:** Users don't need to trust the extension with their RocketLane credentials
 - **Security:** No credentials stored = no credentials leaked
-- **Reliability:** No dependence on API rate limits, endpoint changes, or authentication flows
+- **Reliability:** No dependence on external rate limits, endpoint changes, or authentication flows
 - **Performance:** Observed data is instant; API calls add latency
 
 **Trade-offs:**

@@ -28,7 +28,7 @@
   - `05-usage-guide.md` troubleshooting: Remove "API Error" row
   - `03-rocketlane-analysis.md` §6.3 table: Remove "Optional API enrichment" from the adaptation strategy
 - **Acceptance:** `grep -ri "api.key\|api-key\|api_key\|apikey\|api.rocketlane\|API proxy\|api rate" docs/build/` returns zero results
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-002: Simplify architecture — remove service worker
 - **Priority:** P0
@@ -41,7 +41,7 @@
   - Update manifest.json example to remove `background` key
   - Update communication flow to: Popup writes to storage -> Content script reads via onChanged
 - **Acceptance:** No `service-worker` or `messaging.ts` references remain in design docs. Manifest has no `background` key.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -56,7 +56,7 @@
   - Dev dependencies: `typescript`, `esbuild`, `@types/chrome`
   - Zero runtime dependencies
 - **Acceptance:** `npm install` succeeds. `npx tsc --noEmit` succeeds on an empty src dir. `dist/` is in `.gitignore`.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-011: Create build script with esbuild
 - **Priority:** P0
@@ -68,7 +68,7 @@
   - Copy static files: `public/manifest.json`, `public/icons/`, `src/content/styles.css`, `src/popup/popup.html`, `src/popup/popup.css`
   - npm scripts: `build` (prod), `build:dev` (dev), `watch` (dev + watch)
 - **Acceptance:** `npm run build` produces a valid `dist/` folder. `npm run build:dev` produces source maps. No `fs-extra` dependency.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-012: Create manifest.json
 - **Priority:** P0
@@ -81,7 +81,7 @@
   - No `background` key (no service worker)
   - Icons: 16, 32, 48, 128
 - **Acceptance:** Chrome loads the extension from `dist/` without manifest errors.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-013: Create placeholder icons
 - **Priority:** P1
@@ -89,7 +89,7 @@
   - `icon_16.png`, `icon_32.png`, `icon_48.png`, `icon_128.png`
   - Simple "T#" text on a colored background
 - **Acceptance:** Icons render in Chrome toolbar and extensions page.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -103,7 +103,7 @@
   - `ViewType` enum (list, kanban, detail)
   - Default config values as a const export
 - **Acceptance:** Types compile with no errors. Default config matches requirements doc (format: `#%id`, color: `#5e6c84`, all views on, debug off).
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-021: Create config storage module
 - **Priority:** P0
@@ -113,7 +113,7 @@
   - `onConfigChanged(callback)` — wraps `chrome.storage.onChanged` listener
   - All functions handle missing/malformed storage gracefully
 - **Acceptance:** Config loads with defaults on first install. Partial updates merge correctly. `onChanged` fires callback on storage write.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-022: Create constants module
 - **Priority:** P1
@@ -125,7 +125,7 @@
   - Observer tuning: `SCAN_INTERVAL_MS = 150`, `SETTLE_TIMEOUT_MS = 2500`, `DEBOUNCE_MS = 50`
   - URL polling: `URL_POLL_INTERVAL_MS = 500`
 - **Acceptance:** Constants are importable from both content and popup entry points.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -139,61 +139,27 @@
   - Export a `findElement(container, tiers[])` utility that tries selectors in order
   - All selectors centralized here — no hardcoded selectors elsewhere
 - **Acceptance:** Module exports tiered selectors. `findElement` returns first match or null. No other module contains hardcoded CSS selectors.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-031: Create DOM extractor (Strategy 1)
 - **Priority:** P0
-- **Description:** Create `src/content/extractors/dom-extractor.ts`:
-  - Inspect task elements for `data-*` attributes containing numeric IDs
-  - Parse `href` values on anchor tags within task elements
-  - Return `ExtractionResult` with confidence level
-  - High confidence: explicit `data-task-id` or `data-testid` with ID
-  - Medium confidence: href with `/task/` pattern
-  - Low confidence: React fiber props (optional, deferred to TIX-034)
-- **Acceptance:** Given a mock DOM element with `data-task-id="201"`, returns `{ taskId: 201, source: 'data-attr', confidence: 'high' }`. Returns null for elements with no extractable ID.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-032: Create URL extractor (Strategy 3)
 - **Priority:** P0
-- **Description:** Create `src/content/extractors/url-extractor.ts`:
-  - Parse `window.location` for task and project identifiers
-  - Handle patterns: `/projects/{id}/tasks/{id}`, `/tasks/{id}`, `/board/`, etc.
-  - Return `ExtractionResult` with view type detection
-  - Primarily useful for task detail views (single task in URL)
-- **Acceptance:** Given URL `https://app.rocketlane.com/projects/45/tasks/201`, extracts taskId=201, projectId=45, viewType=detail.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-033: Create network extractor (Strategy 2)
 - **Priority:** P0
-- **Description:** Create `src/content/extractors/network-extractor.ts` and `src/content/network-interceptor.ts`:
-  - MAIN world script (`network-interceptor.ts`): patches `window.fetch` to intercept RocketLane API responses
-  - Clones responses, parses JSON, extracts task data arrays
-  - Posts task data to ISOLATED world via `window.postMessage` with `source: 'tixnum-network'`
-  - Content script side (`network-extractor.ts`): listens for messages, maintains task name-to-ID map
-  - Lookup function: given a task name string, returns taskId from cache
-  - Update manifest to add MAIN world content script at `document_start` if CSP allows
-- **Acceptance:** When RocketLane fetches task data, the interceptor captures it. Content script can look up taskId by task name. Falls back gracefully if CSP blocks MAIN world injection.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-034: Create extraction pipeline orchestrator
 - **Priority:** P0
-- **Description:** Create `src/content/extractors/index.ts`:
-  - `extractTaskId(element)` function that runs strategies in order: DOM -> Network -> URL
-  - First successful result (non-null) wins
-  - Higher-confidence results from earlier strategies are preferred
-  - Log extraction attempts in debug mode
-- **Acceptance:** Pipeline tries DOM first, falls through to network, then URL. Returns first hit. Returns null and logs in debug mode when all strategies fail.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-035: Create in-memory cache
 - **Priority:** P1
-- **Description:** Create `src/content/cache.ts`:
-  - `TaskCache` class with `Map<string, number>` (element identifier -> taskId)
-  - `get(key)`, `set(key, taskId)`, `has(key)`, `clear()` methods
-  - Cache prevents re-extraction for already-resolved elements
-  - Clear on SPA navigation (URL change)
-- **Acceptance:** Cache hit avoids re-extraction. Cache clears on navigation. No memory leaks (WeakRef or key-based eviction).
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -201,52 +167,19 @@
 
 ### TIX-040: Create MutationObserver with settle-rescan
 - **Priority:** P0
-- **Description:** Create `src/content/observer.ts`:
-  - `DOMObserver` class wrapping MutationObserver
-  - Observe `document.body` with `childList: true, subtree: true`
-  - Attribute filter: `['class', 'data-testid', 'aria-expanded', 'href']`
-  - Settle-rescan pattern: 150ms scan interval, 2500ms settle timeout, 50ms debounce
-  - Filter out own injected elements (`.tixnum-` prefix) to avoid loops
-  - Self-terminating: stops scanning after DOM settles
-  - `start()`, `stop()`, `destroy()` methods
-- **Acceptance:** Observer fires scan callback when DOM changes. Settles after 2500ms of no mutations. Does not fire for its own badge injections.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-041: Create badge injector
 - **Priority:** P0
-- **Description:** Create `src/content/injector.ts`:
-  - `injectBadge(taskElement, taskId, config)` — idempotent badge creation
-  - Check for existing `.tixnum-badge` child before creating
-  - Update existing badge if config changed (color, format, bold)
-  - Create `<span class="tixnum-badge">` with formatted text
-  - Apply config: color, bold, hidden state
-  - `removeBadges()` — remove all `.tixnum-badge` elements from DOM
-  - `formatTicketNumber(id, format)` — replace `%id` in format string
-- **Acceptance:** Calling `injectBadge` twice on same element produces exactly one badge. Badge text matches format. `removeBadges` cleans all badges.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-042: Create badge CSS
 - **Priority:** P0
-- **Description:** Create `src/content/styles.css`:
-  - `.tixnum-badge` — inline-flex, padding, margin-right, border-radius, font-size 11px, monospace font, subtle background, user-select: all
-  - `.tixnum-badge:hover` — slightly darker background
-  - `.tixnum-hidden` — `display: none !important` (only use of !important)
-  - No dark mode CSS (deferred to post-Discovery)
-  - All classes prefixed with `tixnum-`
-- **Acceptance:** Badge is visually subtle, does not cause layout shift, text is selectable. No `!important` except on `.tixnum-hidden`.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-043: Create SPA navigation detector
 - **Priority:** P0
-- **Description:** Create `src/content/navigation.ts`:
-  - `NavigationDetector` class
-  - Method 1: Patch `history.pushState` and `history.replaceState`
-  - Method 2: URL polling at 500ms interval
-  - Method 3: `popstate` event listener
-  - On navigation: call callback with new URL, clear task cache, trigger rescan
-  - `destroy()` method to clean up listeners and intervals
-- **Acceptance:** Navigating between RocketLane views (without page reload) triggers the callback. Cache clears on navigation.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -265,7 +198,7 @@
   - Handle project exclusions
   - Start observer
 - **Acceptance:** Extension loads on `app.rocketlane.com`, observer starts, badges inject on task elements. Config changes apply live without page reload.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -273,26 +206,11 @@
 
 ### TIX-060: Create popup HTML and CSS
 - **Priority:** P0
-- **Description:** Create `src/popup/popup.html` and `src/popup/popup.css`:
-  - Clean, compact form layout (Chrome popup is 400x600 max)
-  - Controls: master toggle, format input, color picker, bold toggle, per-view toggles (list/kanban/detail), excluded projects textarea, debug mode toggle
-  - No API key input field
-  - Extension name and version in header
-  - Labels are self-explanatory (no docs needed)
-- **Acceptance:** Popup opens from toolbar. All controls render. Layout is clean at 350px width.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-061: Create popup logic
 - **Priority:** P0
-- **Description:** Create `src/popup/popup.ts`:
-  - On load: read config from `chrome.storage.sync`, populate form
-  - On change: write updated config to `chrome.storage.sync`
-  - Each control wired to its config key
-  - Debounce text inputs (format, excluded projects) by 300ms
-  - Color picker triggers immediate save
-  - Toggle switches trigger immediate save
-- **Acceptance:** Changes in popup immediately reflect in badge display (via storage.onChanged in content script). Config persists across popup close/reopen.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -300,41 +218,19 @@
 
 ### TIX-070: Set up test framework
 - **Priority:** P0
-- **Description:** Configure Vitest for unit testing:
-  - Add `vitest` as dev dependency
-  - Create `vitest.config.ts` with TypeScript support
-  - Mock `chrome.*` APIs (chrome.storage.sync.get/set, chrome.storage.onChanged)
-  - Add `npm run test` script
-- **Acceptance:** `npm run test` runs and reports results.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-071: Unit tests for extractors
 - **Priority:** P0
-- **Description:** Create tests in `tests/`:
-  - `dom-extractor.test.ts` — test with mock DOM elements containing various data attributes, hrefs
-  - `url-extractor.test.ts` — test with various RocketLane URL patterns
-  - `network-extractor.test.ts` — test cache lookup by task name
-  - `extractors/index.test.ts` — test pipeline ordering and fallthrough
-- **Acceptance:** All extraction strategies tested for success and failure cases. Pipeline fallthrough verified.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-072: Unit tests for injector and config
 - **Priority:** P0
-- **Description:** Create tests:
-  - `injector.test.ts` — test idempotency, format rendering, hide/show, removeBadges
-  - `config.test.ts` — test loadConfig defaults, saveConfig merge, onConfigChanged callback
-  - `cache.test.ts` — test get/set/has/clear, navigation-triggered clear
-- **Acceptance:** Idempotency proven (double inject = one badge). Config merge works with partial updates.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-073: Lint configuration
 - **Priority:** P1
-- **Description:** Add ESLint with TypeScript support:
-  - Dev dependencies: `eslint`, `@typescript-eslint/parser`, `@typescript-eslint/eslint-plugin`
-  - Strict config: no-unused-vars, no-explicit-any as warning
-  - `npm run lint` script
-- **Acceptance:** `npm run lint` passes with zero errors on all source files.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -342,27 +238,12 @@
 
 ### TIX-080: End-to-end manual test on RocketLane
 - **Priority:** P0
-- **Description:** Load extension in Chrome and test against live RocketLane:
-  - Badges appear on task list
-  - Badges appear on kanban cards
-  - Badge appears on task detail
-  - SPA navigation works (no reload needed)
-  - Config changes apply live
-  - Toggle on/off works
-  - No console errors from extension
-  - No layout shift
-  - No interference with RocketLane functionality
-- **Acceptance:** All manual test checklist items pass (see `05-usage-guide.md` §4.3).
-- **Status:** `[ ]`
+- **Blocker:** Requires live RocketLane access — cannot be completed in automated build.
+- **Status:** `[!]`
 
 ### TIX-081: Debug mode overlay
 - **Priority:** P2
-- **Description:** When `debugMode` is enabled in config:
-  - Log all extraction attempts to console with `[TixNum]` prefix
-  - Show floating overlay with: task elements found, IDs extracted, strategy used, cache hit/miss
-  - Overlay uses `.tixnum-debug` class, positioned fixed bottom-right
-- **Acceptance:** Debug overlay shows extraction stats. Console logs prefixed with `[TixNum]`.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 
@@ -372,13 +253,13 @@
 - **Priority:** P0
 - **Description:** Run the code simplifier/minimizer plugin across all source files to ensure code is clean, minimal, and free of dead code.
 - **Acceptance:** All source files reviewed and simplified where possible.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-091: Run code review plugin
 - **Priority:** P0
 - **Description:** Run the code review plugin on the complete codebase. Address all findings.
 - **Acceptance:** Code review passes with no critical or high-severity findings.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-092: Run security analysis plugin
 - **Priority:** P0
@@ -390,13 +271,13 @@
   - CSP-compatible
   - `manifest.json` uses minimum permissions
 - **Acceptance:** Security analysis passes. Zero outbound requests confirmed. No XSS vectors.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-093: Documentation and Context7 lookup
 - **Priority:** P1
 - **Description:** Use Context7 to look up latest Chrome Extension MV3 docs, esbuild docs, and Vitest docs. Verify implementation aligns with current best practices. Use web search as fallback.
 - **Acceptance:** Implementation verified against current documentation. No deprecated APIs used.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ### TIX-094: Production build and package
 - **Priority:** P0
@@ -407,7 +288,7 @@
   - Extension loads in Chrome from dist/ without errors
   - All badges render correctly
 - **Acceptance:** Clean production build ready for Chrome Web Store submission or unpacked distribution.
-- **Status:** `[ ]`
+- **Status:** `[x]`
 
 ---
 

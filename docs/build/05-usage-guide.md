@@ -9,7 +9,7 @@
 
 ## Zero-Config Philosophy
 
-This extension works **immediately after installation** with no setup required. There are no API keys to configure, no accounts to create, no credentials to enter. Just install and go.
+This extension works **immediately after installation** with no setup required. There are no credentials to configure, no accounts to create. Just install and go.
 
 ---
 
@@ -81,7 +81,6 @@ npm run build
 
 **Important:** Chrome extensions don't hot-reload. After rebuilding:
 - Content script changes require a page refresh
-- Service worker changes require extension reload (↻ button) + page refresh
 - Popup changes are visible on re-open
 
 Use `npm run watch` to auto-rebuild on file changes, but you still need to manually reload the extension/page.
@@ -104,7 +103,7 @@ The extension popup provides the following settings:
 | **Excluded Projects** | Text area | (empty) | Comma-separated project IDs to exclude |
 | **Debug Mode** | Toggle | OFF | Show extraction diagnostics overlay |
 
-**Note:** There are no API key settings. The extension extracts task IDs entirely from data RocketLane already loads — no credentials required.
+**Note:** There are no credential settings. The extension extracts task IDs entirely from data RocketLane already loads — no configuration required.
 
 ### 2.2 Number Format Examples
 
@@ -250,16 +249,13 @@ TixNum for RocketLane does not collect, store, or transmit any personal data.
 
 ## Data Handling
 - **User Configuration:** Stored locally in Chrome's sync storage. Never transmitted to third parties.
-- **API Key:** If provided by the user, used exclusively to communicate with RocketLane's API (api.rocketlane.com). Never transmitted elsewhere.
-- **Task Data:** Cached locally for performance. Never transmitted to third parties.
+- **Task Data:** Cached locally in memory for performance. Never transmitted to third parties.
 - **Analytics:** None. No telemetry, tracking, or usage data is collected.
+- **Network Requests:** The extension makes zero outbound network requests.
 
 ## Permissions
 - **storage:** Store user preferences
-- **tabs:** Detect navigation for SPA support
-- **activeTab:** Access current tab URL
 - **host_permissions (app.rocketlane.com):** Inject content scripts
-- **host_permissions (api.rocketlane.com):** Fetch task data (if API key configured)
 ```
 
 ## 6. Troubleshooting
@@ -271,7 +267,6 @@ TixNum for RocketLane does not collect, store, or transmit any personal data.
 | No badges appear | Selectors outdated (RocketLane update) | Enable Debug Mode; check console for `[TixNum]` logs; update selectors |
 | Badges duplicate | Idempotency check failing | Check if `.tixnum-badge` class is being stripped by React re-render |
 | Badges disappear on navigation | SPA navigation not detected | Check NavigationDetector; verify history API patch |
-| "API Error" in debug overlay | Invalid API key or rate limit | Verify API key in settings; check rate limit headers |
 | Extension icon greyed out | Not on RocketLane domain | Navigate to `app.rocketlane.com` |
 | Console errors from extension | Various | Check `chrome://extensions` for error logs |
 

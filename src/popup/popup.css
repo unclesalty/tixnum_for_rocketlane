@@ -1,0 +1,114 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 350px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  color: #333;
+  background: #fff;
+}
+
+.tixnum-popup {
+  padding: 16px;
+}
+
+.tixnum-popup-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e4e4e4;
+}
+
+.tixnum-popup-header h1 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tixnum-popup-version {
+  font-size: 11px;
+  color: #999;
+}
+
+.tixnum-popup-section {
+  margin-bottom: 14px;
+}
+
+.tixnum-popup-section h2 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.tixnum-popup-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #555;
+  margin-bottom: 4px;
+}
+
+.tixnum-popup-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.tixnum-popup-toggle span {
+  font-size: 13px;
+}
+
+.tixnum-popup-input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: monospace;
+}
+
+.tixnum-popup-input:focus {
+  outline: none;
+  border-color: #4A90D9;
+}
+
+.tixnum-popup-color {
+  width: 40px;
+  height: 28px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.tixnum-popup-textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: monospace;
+  resize: vertical;
+}
+
+.tixnum-popup-textarea:focus {
+  outline: none;
+  border-color: #4A90D9;
+}
+
+.tixnum-popup-hint {
+  display: block;
+  font-size: 11px;
+  color: #999;
+  margin-top: 2px;
+}

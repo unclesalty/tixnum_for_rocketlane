@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TixNum for RocketLane</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="tixnum-popup">
+    <header class="tixnum-popup-header">
+      <h1>TixNum for RocketLane</h1>
+      <span class="tixnum-popup-version">v1.0.0</span>
+    </header>
+
+    <section class="tixnum-popup-section">
+      <label class="tixnum-popup-toggle">
+        <span>Enable TixNum</span>
+        <input type="checkbox" id="isActive" checked>
+      </label>
+    </section>
+
+    <section class="tixnum-popup-section">
+      <label class="tixnum-popup-label" for="numberFormat">Number Format</label>
+      <input type="text" id="numberFormat" value="#%id" placeholder="#%id" class="tixnum-popup-input">
+      <small class="tixnum-popup-hint">Use %id for the task number</small>
+    </section>
+
+    <section class="tixnum-popup-section">
+      <label class="tixnum-popup-label" for="badgeColor">Badge Color</label>
+      <input type="color" id="badgeColor" value="#5e6c84" class="tixnum-popup-color">
+    </section>
+
+    <section class="tixnum-popup-section">
+      <label class="tixnum-popup-toggle">
+        <span>Bold Numbers</span>
+        <input type="checkbox" id="isBold" checked>
+      </label>
+    </section>
+
+    <section class="tixnum-popup-section">
+      <h2>Show on Views</h2>
+      <label class="tixnum-popup-toggle">
+        <span>List View</span>
+        <input type="checkbox" id="showOnListView" checked>
+      </label>
+      <label class="tixnum-popup-toggle">
+        <span>Kanban View</span>
+        <input type="checkbox" id="showOnKanbanView" checked>
+      </label>
+      <label class="tixnum-popup-toggle">
+        <span>Task Detail</span>
+        <input type="checkbox" id="showOnTaskDetail" checked>
+      </label>
+    </section>
+
+    <section class="tixnum-popup-section">
+      <label class="tixnum-popup-label" for="excludedProjects">Excluded Projects</label>
+      <textarea id="excludedProjects" class="tixnum-popup-textarea" placeholder="Comma-separated project IDs" rows="2"></textarea>
+    </section>
+
+    <section class="tixnum-popup-section">
+      <label class="tixnum-popup-toggle">
+        <span>Debug Mode</span>
+        <input type="checkbox" id="debugMode">
+      </label>
+    </section>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

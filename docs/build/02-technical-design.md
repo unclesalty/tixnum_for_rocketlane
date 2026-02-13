@@ -9,13 +9,13 @@
 
 ## Design Principle: Zero-Config, Zero-API
 
-This extension operates entirely client-side by observing data that RocketLane already loads. **No API keys, no external requests, no user credentials.** This maximizes user experience and minimizes friction.
+This extension operates entirely client-side by observing data that RocketLane already loads. **No credentials, no external requests.** This maximizes user experience and minimizes friction.
 
 ---
 
 ## 1. Extension Component Architecture
 
-The extension follows the standard Manifest V3 component model with four distinct execution contexts:
+The extension follows the standard Manifest V3 component model with two execution contexts (no service worker):
 
 ### 1.1 Component Map
 
@@ -37,8 +37,6 @@ tixnum-rocketlane/
 │   │   ├── selectors.ts         # RocketLane DOM selector definitions
 │   │   ├── cache.ts             # In-memory task ID cache
 │   │   └── styles.css           # Injected badge styles
-│   ├── background/
-│   │   └── service-worker.ts    # Service worker (minimal - config sync only)
 │   ├── popup/
 │   │   ├── popup.html           # Configuration UI
 │   │   ├── popup.ts             # Popup logic
@@ -46,8 +44,7 @@ tixnum-rocketlane/
 │   └── shared/
 │       ├── config.ts            # Config class & storage abstraction
 │       ├── constants.ts         # Shared constants
-│       ├── types.ts             # TypeScript interfaces
-│       └── messaging.ts         # Message passing protocol
+│       └── types.ts             # TypeScript interfaces
 ├── scripts/
 │   └── build.js                 # esbuild script (compiles TS, copies assets)
 ├── tsconfig.json
@@ -61,8 +58,6 @@ dist/
 ├── content/
 │   ├── index.js                 # Compiled JS - runs in browser
 │   └── styles.css
-├── background/
-│   └── service-worker.js        # Compiled JS - runs in browser
 └── popup/
     ├── popup.html
     ├── popup.js                 # Compiled JS - runs in browser
@@ -75,12 +70,11 @@ dist/
 
 | Context | Runs In | Lifecycle | Access |
 |---|---|---|---|
-| **Content Script** | RocketLane page context | Per-page load; survives SPA navigation | DOM read/write; limited Chrome APIs |
-| **Service Worker** | Extension background | Event-driven; wakes on message/alarm | Chrome APIs (config sync only); no DOM |
-| **Popup** | Extension popup window | While popup is open | Chrome APIs; no page DOM |
-| **Shared** | Bundled into all above | N/A (library code) | Depends on consumer context |
+| **Content Script** | RocketLane page context | Per-page load; survives SPA navigation | DOM read/write; `chrome.storage` |
+| **Popup** | Extension popup window | While popup is open | `chrome.storage`; no page DOM |
+| **Shared** | Bundled into both above | N/A (library code) | Depends on consumer context |
 
-**Note:** The service worker is minimal — it only handles configuration synchronization and messaging. There are no outbound API calls.
+**Note:** No service worker is used. Config is read/written directly via `chrome.storage.sync`. The content script listens to `chrome.storage.onChanged` for live config updates.
 
 ## 2. Build System Clarification
 
@@ -132,11 +126,7 @@ We recommend **esbuild** for its simplicity and speed. A single `build.js` scrip
       "css": ["content/styles.css"],
       "run_at": "document_idle"
     }
-  ],
-  "background": {
-    "service_worker": "background/service-worker.js",
-    "type": "module"
-  }
+  ]
 }
 ```
 
@@ -150,7 +140,7 @@ We recommend **esbuild** for its simplicity and speed. A single `build.js` scrip
 **Permissions NOT requested:**
 - No `tabs` — not needed; URL is available via `window.location` in content script
 - No `activeTab` — not needed for this use case  
-- No `api.rocketlane.com` — **we make zero API calls**
+- No external host permissions — **we make zero outbound requests**
 
 ## 3. ID Extraction Pipeline
 
@@ -195,7 +185,7 @@ Task Element Detected in DOM
 
 **Key principle:** We only observe data that RocketLane already fetches. We never make our own API calls. This means:
 - Zero user configuration required
-- Zero API keys needed
+- Zero credentials needed
 - Zero additional network traffic
 - Works immediately after installation
 
@@ -345,8 +335,8 @@ We explicitly **do not** call the RocketLane REST API. This is a deliberate desi
 
 | Concern | Why API-Free Is Better |
 |---|---|
-| **User friction** | API keys require users to find, generate, and paste credentials. Most users will abandon at this step. |
-| **Security** | Storing API keys in browser storage creates risk exposure. Users must trust the extension with their credentials. |
+| **User friction** | Credentials require users to find, generate, and paste tokens. Most users will abandon at this step. |
+| **Security** | Storing credentials in browser storage creates risk exposure. Users must trust the extension with their tokens. |
 | **Rate limits** | RocketLane's API has undocumented rate limits. Heavy extension use could trigger throttling for the user's entire account. |
 | **Reliability** | API endpoints can change, require new authentication flows, or be deprecated. |
 | **Latency** | API calls add 100-500ms per request. Network interception is instantaneous (data is already loaded). |
@@ -506,55 +496,30 @@ function injectBadge(taskElement: Element, taskId: number | string, config: TixN
 }
 ```
 
-## 5. Message Passing Protocol
+## 5. Configuration Communication Flow
 
-### 5.1 Message Types
-
-```typescript
-// Shared message types between content script, service worker, and popup
-// Note: Minimal messaging - no API calls, so no task data messages
-
-type MessageType =
-  | 'CONFIG_GET'
-  | 'CONFIG_UPDATE'
-  | 'CONFIG_CHANGED';
-
-interface BaseMessage {
-  type: MessageType;
-  requestId?: string;
-}
-
-interface ConfigGetMessage extends BaseMessage {
-  type: 'CONFIG_GET';
-}
-
-interface ConfigUpdateMessage extends BaseMessage {
-  type: 'CONFIG_UPDATE';
-  config: Partial<TixNumConfig>;
-}
-
-interface ConfigChangedMessage extends BaseMessage {
-  type: 'CONFIG_CHANGED';
-  config: TixNumConfig;
-}
-```
-
-### 5.2 Communication Flow
+No service worker or message passing is needed. Both popup and content script communicate through `chrome.storage.sync`:
 
 ```
-┌──────────┐          ┌────────────────┐          ┌──────────┐
-│  Popup   │          │ Service Worker │          │ Content  │
-│          │          │                │          │ Script   │
-└────┬─────┘          └───────┬────────┘          └────┬─────┘
-     │                        │                        │
-     │──CONFIG_UPDATE────────▶│                        │
-     │                        │──CONFIG_CHANGED──────▶│
-     │                        │                        │
-     │                        │                        │──(rescan + inject)
-     │                        │                        │
+┌──────────┐                                    ┌──────────┐
+│  Popup   │                                    │ Content  │
+│          │                                    │ Script   │
+└────┬─────┘                                    └────┬─────┘
+     │                                               │
+     │──chrome.storage.sync.set()──▶┌──────────┐    │
+     │                              │ Storage  │    │
+     │                              │ (sync)   │────▶│ chrome.storage.onChanged
+     │                              └──────────┘    │
+     │                                               │──(rescan + inject)
+     │                                               │
 ```
 
-**Note:** All task ID extraction happens within the content script. There's no task data messaging because we don't make API calls — we observe what RocketLane already loads.
+**Flow:**
+1. Popup writes config to `chrome.storage.sync`
+2. Content script listens via `chrome.storage.onChanged`
+3. On change, content script applies new config and rescans
+
+**Note:** All task ID extraction happens within the content script. No cross-context messaging is needed.
 
 ## 6. Configuration Data Model
 
@@ -579,7 +544,7 @@ class TixNumConfig {
 }
 ```
 
-**Note:** No API key fields. No extraction strategy selection. The extension auto-selects the best available strategy from the 3-tier pipeline.
+**Note:** No credential fields. No extraction strategy selection. The extension auto-selects the best available strategy from the 3-tier pipeline.
 
 ## 7. Caching Strategy
 
@@ -689,8 +654,6 @@ TypeScript Sources (src/)
    ├── content/
    │   ├── index.js      ← Plain JavaScript, no runtime deps
    │   └── styles.css
-   ├── background/
-   │   └── service-worker.js
    ├── popup/
    │   ├── popup.html
    │   ├── popup.js
@@ -726,7 +689,6 @@ async function build() {
   await esbuild.build({
     entryPoints: [
       'src/content/index.ts',
-      'src/background/service-worker.ts',
       'src/popup/popup.ts',
     ],
     bundle: true,
