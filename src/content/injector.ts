@@ -1,5 +1,6 @@
 import { TixNumConfig } from '../shared/types';
 import { TIXNUM_BADGE_CLASS, TIXNUM_HIDDEN_CLASS } from '../shared/constants';
+import { SELECTORS, findElement } from './selectors';
 
 export function formatTicketNumber(taskId: number, format: string): string {
   return format.replace('%id', String(taskId));
@@ -24,13 +25,22 @@ export function injectBadge(
     return;
   }
 
+  // Find the task name element within the row to inject badge next to the name
+  const nameEl = findElement(taskElement, SELECTORS.taskName);
+
   const badge = document.createElement('span');
   badge.className = TIXNUM_BADGE_CLASS;
   badge.textContent = formatTicketNumber(taskId, config.numberFormat);
   badge.title = `Task ID: ${taskId}`;
   applyBadgeStyles(badge, config);
 
-  taskElement.prepend(badge);
+  if (nameEl && nameEl.parentElement) {
+    // Insert before the task name so it reads: [123] Task Name
+    nameEl.parentElement.insertBefore(badge, nameEl);
+  } else {
+    // Fallback: prepend inside the element
+    taskElement.prepend(badge);
+  }
 }
 
 export function removeBadges(): void {

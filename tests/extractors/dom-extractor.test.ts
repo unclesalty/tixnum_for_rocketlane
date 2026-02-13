@@ -2,6 +2,19 @@ import { describe, it, expect } from 'vitest';
 import { extractFromDOM } from '../../src/content/extractors/dom-extractor';
 
 describe('DOM Extractor', () => {
+  it('extracts taskId from row-id attribute (AG Grid)', () => {
+    const el = document.createElement('div');
+    el.setAttribute('row-id', '32811099');
+
+    const result = extractFromDOM(el);
+
+    expect(result).toEqual({
+      taskId: 32811099,
+      source: 'data-attr',
+      confidence: 'high',
+    });
+  });
+
   it('extracts taskId from data-task-id attribute', () => {
     const el = document.createElement('div');
     el.setAttribute('data-task-id', '201');

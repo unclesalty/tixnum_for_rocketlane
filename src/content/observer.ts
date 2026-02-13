@@ -21,7 +21,7 @@ export class DOMObserver {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['class', 'data-testid', 'aria-expanded', 'href'],
+      attributeFilter: ['class', 'data-testid', 'aria-expanded', 'href', 'row-id', 'row-index'],
     });
     // Initial scan
     this.onScan();

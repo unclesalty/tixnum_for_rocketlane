@@ -11,21 +11,22 @@ export interface SelectorSet {
   taskDetailTitle: SelectorConfig;
 }
 
-// Best-guess selectors based on design doc hypotheses.
-// These MUST be validated during the Discovery Phase against live RocketLane DOM.
+// Validated selectors based on live RocketLane DOM inspection.
+// RocketLane uses AG Grid for task list rendering.
 export const SELECTORS: SelectorSet = {
   taskRow: {
-    tier1: ['[data-testid="task-row"]', '[data-task-id]'],
-    tier2: ['tr[role="row"]', 'li.task-item', '[role="listitem"]'],
-    tier3: ['.task-row', '.task-list-item'],
+    tier1: ['div[role="row"][row-id]'],
+    tier2: ['.ag-row[row-id]'],
+    tier3: [],
   },
   taskName: {
-    tier1: ['[data-testid="task-name"]', '[data-testid="task-title"]'],
-    tier2: ['.task-name a', '[role="link"]'],
-    tier3: ['.task-name', '.task-title'],
+    tier1: ['span[data-cy^="grid.task-title."]'],
+    tier2: ['.ag-group-value span[title]'],
+    tier3: [],
   },
   taskCard: {
-    tier1: ['[data-testid="kanban-card"]', '[data-rbd-draggable-id]'],
+    // Kanban view — needs live validation
+    tier1: ['[data-rbd-draggable-id]'],
     tier2: ['[role="article"]', '.kanban-card'],
     tier3: ['.card', '.board-card'],
   },
@@ -60,8 +61,6 @@ export function findElement(
 }
 
 // First-tier-wins: returns all elements matching the first successful selector.
-// Each tier is assumed to capture ALL elements of that type. Discovery Phase
-// (TIX-080) must validate that each tier's selector is comprehensive.
 export function findAllElements(
   container: Element | Document,
   selectorConfig: SelectorConfig

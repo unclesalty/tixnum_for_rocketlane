@@ -12,7 +12,7 @@ export interface TixNumConfig {
 
 export const DEFAULT_CONFIG: TixNumConfig = {
   isActive: true,
-  numberFormat: '#%id',
+  numberFormat: '[%id]',
   badgeColor: '#5e6c84',
   isBold: true,
   showOnListView: true,

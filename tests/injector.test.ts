@@ -36,7 +36,7 @@ describe('Injector', () => {
 
       const badge = container.querySelector(`.${TIXNUM_BADGE_CLASS}`);
       expect(badge).not.toBeNull();
-      expect(badge!.textContent).toBe('#201');
+      expect(badge!.textContent).toBe('[201]');
     });
 
     it('is idempotent — calling twice produces one badge', () => {

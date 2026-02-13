@@ -17,17 +17,18 @@
     "storage"
   ],
   "host_permissions": [
-    "https://app.rocketlane.com/*"
+    "https://app.rocketlane.com/*",
+    "https://portal.fayedigital.com/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://app.rocketlane.com/*"],
+      "matches": ["https://app.rocketlane.com/*", "https://portal.fayedigital.com/*"],
       "js": ["content/network-interceptor.js"],
       "world": "MAIN",
       "run_at": "document_start"
     },
     {
-      "matches": ["https://app.rocketlane.com/*"],
+      "matches": ["https://app.rocketlane.com/*", "https://portal.fayedigital.com/*"],
       "js": ["content/index.js"],
       "css": ["content/styles.css"],
       "run_at": "document_idle"

@@ -1,8 +1,7 @@
 import { ExtractionResult } from '../../shared/types';
 
-// Attributes likely to contain task IDs directly (accept embedded digits)
-const TASK_ID_ATTRS = ['data-task-id', 'data-id'];
-// Attributes that may contain task IDs but also hold unrelated values
+// RocketLane uses AG Grid — task IDs live in the `row-id` attribute on row elements.
+const TASK_ID_ATTRS = ['row-id', 'data-task-id', 'data-id'];
 const TASK_ID_PATTERN_ATTRS = ['data-testid', 'data-rbd-draggable-id'];
 const EMBEDDED_DIGIT_PATTERN = /(\d+)/;
 const EXACT_DIGIT_PATTERN = /^(\d+)$/;
